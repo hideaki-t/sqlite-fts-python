@@ -12,20 +12,28 @@ SQLITE_DONE = 101
 
 ffi = FFI()
 
-if sys.platform == "win32":
-    import sqlite3  # ruff: ignore[unused-import]
 
-    dll = ffi.dlopen("sqlite3.dll")
-else:
+def _load_sqlite3_dll():
+    if sys.platform == "win32":
+        import sqlite3  # ruff: ignore[unused-import]
+
+        return ffi.dlopen("sqlite3.dll")
+
+    import importlib
     from ctypes.util import find_library
 
-    try:
-        # try to use _sqlite3.so first
-        import _sqlite3
+    for mod_name in ("_sqlite3", "_sqlite3_cffi"):
+        try:
+            # try compiled sqlite3 extension modules first (CPython: _sqlite3, PyPy: _sqlite3_cffi)
+            mod = importlib.import_module(mod_name)
+            if mod.__file__ and not mod.__file__.endswith((".py", ".pyc")):
+                return ffi.dlopen(mod.__file__)
+        except (ImportError, AttributeError, OSError):
+            pass
+    return ffi.dlopen(find_library("sqlite3"))
 
-        dll = ffi.dlopen(_sqlite3.__file__)
-    except (ImportError, AttributeError, OSError):
-        dll = ffi.dlopen(find_library("sqlite3"))
+
+dll = _load_sqlite3_dll()
 
 if sysconfig.get_config_var("Py_GIL_DISABLED") == 1:
     ffi.cdef(
