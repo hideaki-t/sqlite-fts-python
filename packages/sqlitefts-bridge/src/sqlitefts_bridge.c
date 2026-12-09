@@ -1,6 +1,6 @@
 #include <sqlite3ext.h>
 
-SQLITE_EXTENSION_INIT1
+static const sqlite3_api_routines *g_api = 0;
 
 #ifdef _WIN32
 #define SQLITEFTS_EXPORT __declspec(dllexport)
@@ -15,12 +15,12 @@ SQLITEFTS_EXPORT int sqlite3_sqliteftsbridge_init(
 ) {
     (void)db;
     (void)pzErrMsg;
-    SQLITE_EXTENSION_INIT2(pApi);
+    g_api = pApi;
     return SQLITE_OK_LOAD_PERMANENTLY;
 }
 
 SQLITEFTS_EXPORT const char *sqlitefts_sqlite3_libversion(void) {
-    return sqlite3_api->libversion();
+    return g_api->libversion();
 }
 
 SQLITEFTS_EXPORT void sqlitefts_sqlite3_result_text(
@@ -29,23 +29,23 @@ SQLITEFTS_EXPORT void sqlitefts_sqlite3_result_text(
     int n,
     void (*dtor)(void *)
 ) {
-    sqlite3_api->result_text(ctx, text, n, dtor);
+    g_api->result_text(ctx, text, n, dtor);
 }
 
 SQLITEFTS_EXPORT void sqlitefts_sqlite3_result_error_code(sqlite3_context *ctx, int code) {
-    sqlite3_api->result_error_code(ctx, code);
+    g_api->result_error_code(ctx, code);
 }
 
 SQLITEFTS_EXPORT void sqlitefts_sqlite3_result_error(sqlite3_context *ctx, const char *msg, int n) {
-    sqlite3_api->result_error(ctx, msg, n);
+    g_api->result_error(ctx, msg, n);
 }
 
 SQLITEFTS_EXPORT const unsigned char *sqlitefts_sqlite3_value_text(sqlite3_value *val) {
-    return sqlite3_api->value_text(val);
+    return g_api->value_text(val);
 }
 
 SQLITEFTS_EXPORT int sqlitefts_sqlite3_value_int(sqlite3_value *val) {
-    return sqlite3_api->value_int(val);
+    return g_api->value_int(val);
 }
 
 SQLITEFTS_EXPORT int sqlitefts_sqlite3_prepare_v2(
@@ -55,7 +55,7 @@ SQLITEFTS_EXPORT int sqlitefts_sqlite3_prepare_v2(
     sqlite3_stmt **ppStmt,
     const char **pzTail
 ) {
-    return sqlite3_api->prepare_v2(db, sql, nByte, ppStmt, pzTail);
+    return g_api->prepare_v2(db, sql, nByte, ppStmt, pzTail);
 }
 
 SQLITEFTS_EXPORT int sqlitefts_sqlite3_prepare(
@@ -65,7 +65,7 @@ SQLITEFTS_EXPORT int sqlitefts_sqlite3_prepare(
     sqlite3_stmt **ppStmt,
     const char **pzTail
 ) {
-    return sqlite3_api->prepare(db, sql, nByte, ppStmt, pzTail);
+    return g_api->prepare(db, sql, nByte, ppStmt, pzTail);
 }
 
 SQLITEFTS_EXPORT int sqlitefts_sqlite3_bind_pointer(
@@ -75,33 +75,33 @@ SQLITEFTS_EXPORT int sqlitefts_sqlite3_bind_pointer(
     const char *type,
     void (*dtor)(void *)
 ) {
-    return sqlite3_api->bind_pointer(stmt, idx, ptr, type, dtor);
+    return g_api->bind_pointer(stmt, idx, ptr, type, dtor);
 }
 
 SQLITEFTS_EXPORT int sqlitefts_sqlite3_step(sqlite3_stmt *stmt) {
-    return sqlite3_api->step(stmt);
+    return g_api->step(stmt);
 }
 
 SQLITEFTS_EXPORT int sqlitefts_sqlite3_finalize(sqlite3_stmt *stmt) {
-    return sqlite3_api->finalize(stmt);
+    return g_api->finalize(stmt);
 }
 
 SQLITEFTS_EXPORT int sqlitefts_sqlite3_errcode(sqlite3 *db) {
-    return sqlite3_api->errcode(db);
+    return g_api->errcode(db);
 }
 
 SQLITEFTS_EXPORT int sqlitefts_sqlite3_extended_errcode(sqlite3 *db) {
-    return sqlite3_api->extended_errcode(db);
+    return g_api->extended_errcode(db);
 }
 
 SQLITEFTS_EXPORT const char *sqlitefts_sqlite3_errmsg(sqlite3 *db) {
-    return sqlite3_api->errmsg(db);
+    return g_api->errmsg(db);
 }
 
 SQLITEFTS_EXPORT const void *sqlitefts_sqlite3_errmsg16(sqlite3 *db) {
-    return sqlite3_api->errmsg16(db);
+    return g_api->errmsg16(db);
 }
 
 SQLITEFTS_EXPORT const char *sqlitefts_sqlite3_errstr(int rc) {
-    return sqlite3_api->errstr(rc);
+    return g_api->errstr(rc);
 }

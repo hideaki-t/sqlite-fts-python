@@ -100,12 +100,13 @@ jobs:
             - name: Test sqlitefts-bridge (Linux/macOS)
               if: runner.os != 'Windows'
               run: |
-                  uv run --python-preference only-managed -p 3.15 --extra bridge python -c "from sqlitefts import tokenizer; assert isinstance(tokenizer.dll, tokenizer._BridgeDLL)"
-                  uv run --python-preference only-managed -p 3.15 --extra bridge pytest tests/test_base.py tests/test_fts5.py tests/test_bridge.py -svrx
+                  uv run --no-dev --python-preference only-managed -p 3.15 --extra bridge python -c "from sqlitefts import tokenizer; assert isinstance(tokenizer.dll, tokenizer._BridgeDLL)"
+                  uv run --no-dev --with pytest --python-preference only-managed -p 3.15 --extra bridge pytest tests/test_base.py tests/test_fts5.py tests/test_bridge.py -svrx
             - name: Test sqlitefts-bridge (Windows)
               if: runner.os == 'Windows'
               shell: pwsh
               run: |
-                  $bridgePath = uv run --python-preference only-managed -p 3.15 --extra bridge python -c "import sqlitefts_bridge; print(sqlitefts_bridge.get_library_path())"
+                  $bridgePath = uv run --no-dev --python-preference only-managed -p 3.15 --extra bridge python -c "import sqlitefts_bridge; print(sqlitefts_bridge.get_library_path())"
+                  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                   $env:SQLITEFTS_BRIDGE_PATH = $bridgePath.Trim()
-                  uv run --python-preference only-managed -p 3.15 --extra bridge pytest tests/test_base.py tests/test_fts5.py tests/test_bridge.py -svrx
+                  uv run --no-dev --with pytest --python-preference only-managed -p 3.15 --extra bridge pytest tests/test_base.py tests/test_fts5.py tests/test_bridge.py -svrx
