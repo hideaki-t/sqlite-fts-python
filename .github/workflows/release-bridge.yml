@@ -1,0 +1,77 @@
+name: Release sqlitefts-bridge
+
+on:
+    push:
+        tags:
+            - "bridge-v*"
+            - "test-bridge-v*"
+
+jobs:
+    build-wheels:
+        name: Build wheels (${{ matrix.os }})
+        runs-on: ${{ matrix.os }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+            - name: Build wheels with cibuildwheel
+              env:
+                  CIBW_BUILD: "cp313-*"
+                  CIBW_ARCHS_LINUX: "auto64"
+                  CIBW_ARCHS_MACOS: "arm64"
+                  CIBW_BEFORE_ALL_LINUX: "if command -v apk >/dev/null; then apk add sqlite-dev; elif command -v dnf >/dev/null; then dnf install -y sqlite-devel; else yum install -y sqlite-devel; fi"
+                  CIBW_TEST_COMMAND: "python -c \"import sqlite3, sqlitefts_bridge; c = sqlite3.connect(':memory:'); c.enable_load_extension(True); c.load_extension(sqlitefts_bridge.get_library_path()); c.close(); print('LOAD_OK')\""
+              run: uvx cibuildwheel packages/sqlitefts-bridge --output-dir dist
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: bridge-wheels-${{ matrix.os }}
+                  path: dist/*.whl
+
+    build-sdist:
+        name: Build sdist
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+            - name: Build sdist
+              run: uv build --sdist --out-dir dist packages/sqlitefts-bridge
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: bridge-sdist
+                  path: dist/*.tar.gz
+
+    publish:
+        name: Publish sqlitefts-bridge (${{ startsWith(github.ref_name, 'test-') && 'testpypi' || 'pypi' }})
+        needs: [build-wheels, build-sdist]
+        runs-on: ubuntu-latest
+        environment:
+            name: ${{ startsWith(github.ref_name, 'test-') && 'testpypi' || 'pypi' }}
+        permissions:
+            id-token: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  pattern: bridge-*
+                  merge-multiple: true
+                  path: dist
+            - name: List artifacts
+              run: ls -la dist/
+            - name: Smoke test Linux manylinux wheel with sqlitefts
+              run: |
+                  wheels=(dist/*manylinux*x86_64.whl)
+                  WHEEL="${wheels[0]}"
+                  uv run --isolated --no-dev --python-preference only-managed -p 3.15 --with "$WHEEL" python -c "from sqlitefts import tokenizer; assert isinstance(tokenizer.dll, tokenizer._BridgeDLL)"
+                  uv run --isolated --no-dev --python-preference only-managed -p 3.15 --with "$WHEEL" --with pytest pytest tests/test_fts5.py tests/test_bridge.py -svrx
+            - name: Publish to ${{ startsWith(github.ref_name, 'test-') && 'TestPyPI' || 'PyPI' }}
+              run: uv publish --trusted-publishing always ${{ startsWith(github.ref_name, 'test-') && '--index testpypi' || '' }} dist/*
