@@ -2,7 +2,10 @@
 build/
 dist/
 .venv/
-sqlitefts.egg-info/
+*.egg-info/
 *.pyc
 *.py~
+*.so
+*.dylib
+*.dll
 .*cache/

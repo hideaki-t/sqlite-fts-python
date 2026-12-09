@@ -61,3 +61,51 @@ jobs:
             - name: Test with tox
               run: |
                   tox
+
+    bridge:
+        runs-on: ${{ matrix.os }}
+        continue-on-error: ${{ matrix.experimental }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - os: ubuntu-latest
+                      experimental: false
+                    - os: ubuntu-24.04-arm
+                      experimental: false
+                    - os: macos-latest
+                      experimental: false
+                    - os: windows-latest
+                      experimental: true
+                    - os: windows-11-arm
+                      experimental: true
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Install SQLite headers (Linux)
+              if: runner.os == 'Linux'
+              run: |
+                  sudo apt update
+                  sudo apt install -y libsqlite3-dev
+            - name: Download SQLite headers (Windows)
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: |
+                  Invoke-WebRequest -Uri "https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip" -OutFile sqlite-amalgamation.zip
+                  Expand-Archive -Path sqlite-amalgamation.zip -DestinationPath sqlite-headers
+                  $inc = (Resolve-Path "sqlite-headers/sqlite-amalgamation-3550000").Path
+                  echo "INCLUDE=$inc;$env:INCLUDE" >> $env:GITHUB_ENV
+            - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+            - name: Test sqlitefts-bridge (Linux/macOS)
+              if: runner.os != 'Windows'
+              run: |
+                  uv run --python-preference only-managed -p 3.15 --extra bridge python -c "from sqlitefts import tokenizer; assert isinstance(tokenizer.dll, tokenizer._BridgeDLL)"
+                  uv run --python-preference only-managed -p 3.15 --extra bridge pytest tests/test_base.py tests/test_fts5.py tests/test_bridge.py -svrx
+            - name: Test sqlitefts-bridge (Windows)
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: |
+                  $bridgePath = uv run --python-preference only-managed -p 3.15 --extra bridge python -c "import sqlitefts_bridge; print(sqlitefts_bridge.get_library_path())"
+                  $env:SQLITEFTS_BRIDGE_PATH = $bridgePath.Trim()
+                  uv run --python-preference only-managed -p 3.15 --extra bridge pytest tests/test_base.py tests/test_fts5.py tests/test_bridge.py -svrx

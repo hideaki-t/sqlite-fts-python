@@ -41,6 +41,9 @@ Homepage = "https://github.com/hideaki-t/sqlite-fts-python/"
 Issues = "https://github.com/hideaki-t/sqlite-fts-python/issues"
 Repository = "https://github.com/hideaki-t/sqlite-fts-python"
 
+[project.optional-dependencies]
+bridge = ["sqlitefts-bridge>=0.1.0.dev0"]
+
 [dependency-groups]
 dev = [
   "faker>=30.0.0 ; python_full_version >= '3.13'",
@@ -57,7 +60,7 @@ requires = ["uv_build>=0.11.21,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.pyrefly]
-search-path = [".", "tests"]
+search-path = [".", "tests", "packages/sqlitefts-bridge"]
 project-excludes = ["test4.py", "testx.py"]
 
 [tool.pytest.ini_options]
@@ -87,6 +90,12 @@ extra-paths = ["tests"]
 [tool.uv.build-backend]
 module-name = "sqlitefts"
 module-root = ""
+
+[tool.uv.workspace]
+members = ["packages/sqlitefts-bridge"]
+
+[tool.uv.sources]
+sqlitefts-bridge = { workspace = true }
 
 [[tool.uv.index]]
 name = "testpypi"

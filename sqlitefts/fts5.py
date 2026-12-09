@@ -17,9 +17,6 @@ FTS5_API_PTR = ffi.new("const char[]", b"fts5_api_ptr")
 
 ffi.cdef(
     """
-typedef struct sqlite3_context sqlite3_context;
-typedef struct sqlite3_stmt sqlite3_stmt;
-typedef struct Mem sqlite3_value;
 typedef uint64_t sqlite3_int64;
 
 void sqlite3_result_text(sqlite3_context*, const char*, int, void(*)(void*));

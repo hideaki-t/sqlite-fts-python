@@ -5,9 +5,15 @@ resolution-markers = [
     "python_full_version >= '3.14' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.14' and platform_python_implementation == 'PyPy'",
     "python_full_version == '3.13.*' and platform_python_implementation != 'PyPy'",
-    "python_full_version < '3.13' and platform_python_implementation != 'PyPy'",
     "python_full_version == '3.13.*' and platform_python_implementation == 'PyPy'",
+    "python_full_version < '3.13' and platform_python_implementation != 'PyPy'",
     "python_full_version < '3.13' and platform_python_implementation == 'PyPy'",
+]
+
+[manifest]
+members = [
+    "sqlitefts",
+    "sqlitefts-bridge",
 ]
 
 [[package]]
@@ -242,6 +248,11 @@ dependencies = [
     { name = "cffi", marker = "python_full_version >= '3.14' or platform_python_implementation != 'PyPy'" },
 ]
 
+[package.optional-dependencies]
+bridge = [
+    { name = "sqlitefts-bridge" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "faker", marker = "python_full_version >= '3.13'" },
@@ -257,7 +268,9 @@ dev = [
 requires-dist = [
     { name = "cffi", marker = "python_full_version >= '3.14'", specifier = ">=2.0.0" },
     { name = "cffi", marker = "platform_python_implementation != 'PyPy'", specifier = ">=1.17.0" },
+    { name = "sqlitefts-bridge", marker = "extra == 'bridge'", editable = "packages/sqlitefts-bridge" },
 ]
+provides-extras = ["bridge"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -269,6 +282,11 @@ dev = [
     { name = "types-cffi", marker = "python_full_version >= '3.13'", specifier = ">=1.16.0.0" },
     { name = "zuban", specifier = ">=0.8.2" },
 ]
+
+[[package]]
+name = "sqlitefts-bridge"
+version = "0.1.0.dev0"
+source = { editable = "packages/sqlitefts-bridge" }
 
 [[package]]
 name = "ty"

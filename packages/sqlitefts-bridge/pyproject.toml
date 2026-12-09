@@ -1,0 +1,15 @@
+[project]
+name = "sqlitefts-bridge"
+version = "0.1.0.dev0"
+description = "Optional native SQLite loadable extension bridge for sqlitefts"
+readme = "README.md"
+requires-python = ">=3.11, <4"
+license = "MIT"
+authors = [{ name = "Hideaki Takahashi", email = "mymelo@gmail.com" }]
+
+[build-system]
+requires = ["setuptools>=70.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["sqlitefts_bridge"]
