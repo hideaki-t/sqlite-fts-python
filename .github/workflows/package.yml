@@ -96,7 +96,7 @@ jobs:
                   Expand-Archive -Path sqlite-amalgamation.zip -DestinationPath sqlite-headers
                   $inc = (Resolve-Path "sqlite-headers/sqlite-amalgamation-3550000").Path
                   echo "INCLUDE=$inc;$env:INCLUDE" >> $env:GITHUB_ENV
-            - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
             - name: Test sqlitefts-bridge (Linux/macOS)
               if: runner.os != 'Windows'
               run: |
