@@ -25,8 +25,18 @@ jobs:
                   CIBW_ARCHS_LINUX: "auto64"
                   CIBW_ARCHS_MACOS: "arm64"
                   CIBW_BEFORE_ALL_LINUX: "if command -v apk >/dev/null; then apk add sqlite-dev; elif command -v dnf >/dev/null; then dnf install -y sqlite-devel; else yum install -y sqlite-devel; fi"
-                  CIBW_TEST_COMMAND: "python -c \"import sqlite3, sqlitefts_bridge; c = sqlite3.connect(':memory:'); c.enable_load_extension(True); c.load_extension(sqlitefts_bridge.get_library_path()); c.close(); print('LOAD_OK')\""
+                  CIBW_TEST_COMMAND: "python -c \"import ctypes, sqlite3, sqlitefts_bridge; p = sqlitefts_bridge.get_library_path(); lib = ctypes.CDLL(p); assert hasattr(lib, 'sqlite3_sqliteftsbridge_init') and hasattr(lib, 'sqlitefts_sqlite3_prepare_v2'); c = sqlite3.connect(':memory:'); (c.enable_load_extension(True), c.load_extension(p)) if hasattr(c, 'enable_load_extension') else None; c.close(); print('LOAD_OK')\""
               run: uvx cibuildwheel packages/sqlitefts-bridge --output-dir dist
+            - name: Smoke test wheel with uv Python 3.15
+              run: |
+                  if [ "${{ runner.os }}" = "macOS" ]; then
+                      wheels=(dist/*macosx*.whl)
+                  else
+                      wheels=(dist/*manylinux*.whl)
+                  fi
+                  WHEEL="${wheels[0]}"
+                  uv run --isolated --no-dev --python-preference only-managed -p 3.15 --with "$WHEEL" python -c "from sqlitefts import tokenizer; assert isinstance(tokenizer.dll, tokenizer._BridgeDLL)"
+                  uv run --isolated --no-dev --python-preference only-managed -p 3.15 --with "$WHEEL" --with pytest pytest tests/test_fts5.py tests/test_bridge.py -svrx
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: bridge-wheels-${{ matrix.os }}
@@ -67,11 +77,5 @@ jobs:
                   path: dist
             - name: List artifacts
               run: ls -la dist/
-            - name: Smoke test Linux manylinux wheel with sqlitefts
-              run: |
-                  wheels=(dist/*manylinux*x86_64.whl)
-                  WHEEL="${wheels[0]}"
-                  uv run --isolated --no-dev --python-preference only-managed -p 3.15 --with "$WHEEL" python -c "from sqlitefts import tokenizer; assert isinstance(tokenizer.dll, tokenizer._BridgeDLL)"
-                  uv run --isolated --no-dev --python-preference only-managed -p 3.15 --with "$WHEEL" --with pytest pytest tests/test_fts5.py tests/test_bridge.py -svrx
             - name: Publish to ${{ startsWith(github.ref_name, 'test-') && 'TestPyPI' || 'PyPI' }}
               run: uv publish --trusted-publishing always ${{ startsWith(github.ref_name, 'test-') && '--index testpypi' || '' }} dist/*
