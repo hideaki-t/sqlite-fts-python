@@ -1,6 +1,6 @@
 [project]
 name = "sqlitefts"
-version = "2.0.dev"
+version = "2.0.0.dev0"
 description = "A Python binding for tokenizers of SQLite Full Text Search"
 readme = "README.rst"
 requires-python = ">=3.11, <4"
@@ -42,7 +42,7 @@ Issues = "https://github.com/hideaki-t/sqlite-fts-python/issues"
 Repository = "https://github.com/hideaki-t/sqlite-fts-python"
 
 [project.optional-dependencies]
-bridge = ["sqlitefts-bridge>=0.1.0.dev0"]
+bridge = ["sqlitefts-bridge>=0.1.0"]
 
 [dependency-groups]
 dev = [

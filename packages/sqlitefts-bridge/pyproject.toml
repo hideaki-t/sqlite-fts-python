@@ -1,6 +1,6 @@
 [project]
 name = "sqlitefts-bridge"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Optional native SQLite loadable extension bridge for sqlitefts"
 readme = "README.md"
 requires-python = ">=3.11, <4"
