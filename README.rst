@@ -65,7 +65,7 @@ Requirements
 
  * Python 3.11+ and PyPy3.10+ (older versions may work, but not tested)
 
-   * sqlite3 has to be dynamically linked. see GH-37_
+   * For FTS5, ``sqlite3`` must either be dynamically linked (see GH-37_), or—for builds with statically linked ``sqlite3`` (such as ``uv``-managed Linux/macOS CPython)—used with the optional ``sqlitefts[bridge]`` extra (``sqlitefts-bridge``).
 
  * CFFI_
  * FTS3/4 and/or FTS5 enabled SQLite3 or APSW_ (OS/Python bundled SQLite3 shared library may not work, building sqlite3 from source or pre-compiled binary may be required)
@@ -73,9 +73,14 @@ Requirements
    * SQLite 3.11.x have to be compiled with -DSQLITE_ENABLE_FTS3_TOKENIZER to enable 2-arg fts3_tokenizer
    * SQLite older/newer than 3.11.x do not have extra requirements
 
-Note for APSW users:
- * FTS3 should work as same as builtin sqlite3 - sqlite3(_sqlite3) is used to access SQLite internals
- * sqlitefts.fts5 does not support APSW Amalgamation build. see GH-14_
+Limitations
+===========
+
+ * FTS5 (``sqlitefts.fts5`` / ``sqlitefts.fts5_aux``) is not supported on Python builds where ``sqlite3`` is both statically linked (without exported symbols) **and** compiled without loadable SQLite extension support (``sqlite3.Connection.enable_load_extension`` / ``load_extension``, i.e. missing ``--enable-loadable-sqlite-extensions`` or built with ``SQLITE_OMIT_LOAD_EXTENSION``).
+ * Note for APSW users:
+
+   * FTS3 should work as same as builtin sqlite3 - sqlite3(_sqlite3) is used to access SQLite internals
+   * sqlitefts.fts5 does not support APSW Amalgamation build. see GH-14_
 
 Licence
 =======
