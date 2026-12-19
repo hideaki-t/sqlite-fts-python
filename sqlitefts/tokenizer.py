@@ -20,6 +20,7 @@ typedef struct sqlite3 sqlite3;
 typedef struct sqlite3_context sqlite3_context;
 typedef struct sqlite3_stmt sqlite3_stmt;
 typedef struct Mem sqlite3_value;
+const char *sqlite3_libversion(void);
 """
 )
 
@@ -140,7 +141,9 @@ def _load_sqlite3_dll():
             # try compiled sqlite3 extension modules first (CPython: _sqlite3, PyPy: _sqlite3_cffi)
             mod = importlib.import_module(mod_name)
             if mod.__file__ and not mod.__file__.endswith((".py", ".pyc")):
-                return ffi.dlopen(mod.__file__)
+                lib = ffi.dlopen(mod.__file__)
+                _ = lib.sqlite3_libversion  # type: ignore
+                return lib
         except (ImportError, AttributeError, OSError):
             pass
 
