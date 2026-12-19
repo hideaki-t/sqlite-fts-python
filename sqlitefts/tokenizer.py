@@ -9,6 +9,8 @@ import sysconfig
 
 from cffi import FFI
 
+from .error import Error
+
 SQLITE_OK = 0
 SQLITE_DONE = 101
 
@@ -74,6 +76,14 @@ class _BridgeDLL:
         return getattr(self._lib, self._prefix + name)
 
 
+class _UnavailableDLL:
+    def __init__(self, message: str):
+        self._message = message
+
+    def __getattr__(self, name: str):
+        raise Error(self._message)
+
+
 _bridge_cdef_loaded = False
 
 
@@ -124,6 +134,25 @@ def _find_optional_bridge() -> str | None:
         return None
 
 
+def _try_load_sqlite_ext_dll():
+    has_sqlite_ext = False
+    for mod_name in ("_sqlite3", "_sqlite3_cffi"):
+        try:
+            # try compiled sqlite3 extension modules first (CPython: _sqlite3, PyPy: _sqlite3_cffi)
+            mod = importlib.import_module(mod_name)
+        except ImportError:
+            continue
+        has_sqlite_ext = True
+        try:
+            if mod.__file__ and not mod.__file__.endswith((".py", ".pyc")):
+                lib = ffi.dlopen(mod.__file__)
+                _ = lib.sqlite3_libversion  # type: ignore
+                return lib, True
+        except (AttributeError, OSError):
+            pass
+    return None, has_sqlite_ext
+
+
 def _load_sqlite3_dll():
     bridge_path = os.environ.get("SQLITEFTS_BRIDGE_PATH")
     if bridge_path:
@@ -134,27 +163,28 @@ def _load_sqlite3_dll():
 
         return ffi.dlopen("sqlite3.dll")
 
-    from ctypes.util import find_library
+    lib, has_sqlite_ext = _try_load_sqlite_ext_dll()
+    if lib is not None:
+        return lib
 
-    for mod_name in ("_sqlite3", "_sqlite3_cffi"):
-        try:
-            # try compiled sqlite3 extension modules first (CPython: _sqlite3, PyPy: _sqlite3_cffi)
-            mod = importlib.import_module(mod_name)
-            if mod.__file__ and not mod.__file__.endswith((".py", ".pyc")):
-                lib = ffi.dlopen(mod.__file__)
-                _ = lib.sqlite3_libversion  # type: ignore
-                return lib
-        except (ImportError, AttributeError, OSError):
-            pass
-
+    bridge_error = None
     bridge_path = _find_optional_bridge()
     if bridge_path:
         import sqlite3
 
         try:
             return _load_sqlite3_bridge(bridge_path)
-        except (AttributeError, OSError, sqlite3.Error):
-            pass
+        except (AttributeError, OSError, sqlite3.Error) as exc:
+            bridge_error = exc
+
+    if has_sqlite_ext:
+        if bridge_error is not None:
+            detail = f"sqlitefts-bridge failed to load ({bridge_error})"
+        else:
+            detail = "install 'sqlitefts[bridge]' (or set SQLITEFTS_BRIDGE_PATH) to use FTS5"
+        return _UnavailableDLL(f"SQLite C API symbols are not exported by this Python build; {detail}")
+
+    from ctypes.util import find_library
 
     return ffi.dlopen(find_library("sqlite3"))
 
